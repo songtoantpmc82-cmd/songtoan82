@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bài tập Vật lý: Chuyển động ném xiên</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- MathJax Configuration -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']]
+            },
+            svg: {
+                fontCache: 'global'
+            }
+        };
+    </script>
+    <!-- MathJax Library -->
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap');
+        
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #f3f4f6;
+            -webkit-print-color-adjust: exact;
+        }
+        
+        .math-tex {
+            font-family: 'Times New Roman', Times, serif;
+        }
+
+        .option-card {
+            transition: all 0.2s;
+        }
+        .option-card:hover:not(.disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .selected-option {
+            background-color: #eff6ff !important;
+            border-color: #3b82f6 !important;
+        }
+        
+        /* Print Styles */
+        @media print {
+            body {
+                background-color: white;
+            }
+            #app-container {
+                box-shadow: none;
+                max-width: 100%;
+                width: 100%;
+            }
+            .no-print {
+                display: none !important;
+            }
+            #result-screen {
+                display: block !important;
+            }
+            #start-screen, #quiz-screen {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+        }
+        .print-only {
+            display: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div class="w-full max-w-4xl bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col min-h-[600px]" id="app-container">
+        
+        <!-- Decoration Header -->
+        <div class="h-3 bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 w-full"></div>
+
+        <!-- SCREEN 1: WELCOME & NAME INPUT -->
+        <div id="start-screen" class="flex-grow flex flex-col items-center justify-center p-8 text-center space-y-6 animate-fade-in">
+            <div class="w-24 h-24 bg-blue-100 rounded-full flex items-center justify-center mb-2 shadow-inner">
+                <i class="fas fa-atom text-blue-600 text-4xl"></i>
+            </div>
+            
+            <div class="space-y-2">
+                <h1 class="text-3xl font-bold text-gray-800">Bài Tập Về Nhà</h1>
+                <h2 class="text-xl text-indigo-600 font-bold">Chủ đề: Chuyển động ném xiên</h2>
+                <p class="text-gray-500 italic">Môn Vật lý - Lớp 10</p>
+            </div>
+
+            <div class="w-full max-w-md bg-gray-50 p-6 rounded-xl border border-gray-200 mt-4">
+                <label class="block text-left text-gray-700 font-bold mb-2" for="studentName">
+                    Họ và tên học sinh <span class="text-red-500">*</span>
+                </label>
+                <input type="text" id="studentName" placeholder="Nhập họ tên của em..." 
+                    class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition"
+                    onkeypress="handleEnter(event)">
+                <p id="nameError" class="text-red-500 text-sm mt-2 hidden text-left"><i class="fas fa-exclamation-circle"></i> Vui lòng nhập họ tên để bắt đầu.</p>
+            </div>
+            
+            <div class="grid grid-cols-3 gap-4 text-sm text-gray-600 mt-4 w-full max-w-md">
+                <div class="bg-blue-50 p-2 rounded-lg"><i class="fas fa-list-ol text-blue-500"></i> 15 Câu</div>
+                <div class="bg-indigo-50 p-2 rounded-lg"><i class="fas fa-clock text-indigo-500"></i> ~20 Phút</div>
+                <div class="bg-purple-50 p-2 rounded-lg"><i class="fas fa-graduation-cap text-purple-500"></i> Thông hiểu</div>
+            </div>
+
+            <button onclick="startQuiz()" class="mt-6 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold py-3 px-12 rounded-full transition transform hover:scale-105 shadow-lg">
+                Vào làm bài
+            </button>
+        </div>
+
+        <!-- SCREEN 2: QUIZ -->
+        <div id="quiz-screen" class="hidden flex-col h-full relative">
+            <!-- Header Bar -->
+            <div class="bg-white border-b border-gray-200 px-6 py-4 flex justify-between items-center sticky top-0 z-10">
+                <div class="flex items-center space-x-3">
+                    <span class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center font-bold text-gray-600 text-sm" id="q-number">1</span>
+                    <span class="text-gray-500 text-sm font-semibold hidden sm:inline">Câu hỏi 1/15</span>
+                </div>
+                <div class="flex-grow mx-4 max-w-xs">
+                    <div class="h-2 w-full bg-gray-200 rounded-full overflow-hidden">
+                        <div id="progress-bar" class="h-full bg-blue-500 transition-all duration-300 w-0"></div>
+                    </div>
+                </div>
+                <div class="text-sm font-bold text-blue-600" id="display-student-name-mini"></div>
+            </div>
+
+            <!-- Scrollable Content -->
+            <div class="flex-grow overflow-y-auto p-6 bg-gray-50">
+                <div class="max-w-3xl mx-auto bg-white p-6 rounded-xl shadow-sm">
+                    <div class="mb-6">
+                        <h3 id="question-text" class="text-xl text-gray-800 font-semibold leading-relaxed">
+                            <!-- Question Text -->
+                        </h3>
+                    </div>
+
+                    <div id="options-container" class="space-y-3">
+                        <!-- Options generated via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="bg-white p-4 border-t border-gray-200 flex justify-between items-center sticky bottom-0 z-10">
+                <div class="text-sm text-gray-400 italic hidden sm:block">Hãy chọn phương án đúng nhất</div>
+                <button id="next-btn" onclick="nextQuestion()" class="bg-gray-300 text-gray-500 font-bold py-2 px-8 rounded-lg cursor-not-allowed transition" disabled>
+                    Câu tiếp theo <i class="fas fa-chevron-right ml-2"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- SCREEN 3: RESULT -->
+        <div id="result-screen" class="hidden flex-col h-full">
+            <div class="flex-grow overflow-y-auto p-8">
+                <!-- Report Header (For Print) -->
+                <div class="border-b-2 border-gray-800 pb-4 mb-6 print-only">
+                    <h1 class="text-2xl font-bold uppercase text-center">Kết quả bài tập Vật lý</h1>
+                    <div class="flex justify-between mt-4">
+                        <p><strong>Học sinh:</strong> <span id="print-name"></span></p>
+                        <p><strong>Ngày làm bài:</strong> <span id="print-date"></span></p>
+                    </div>
+                </div>
+
+                <div class="text-center mb-8 no-print">
+                    <div class="inline-block relative">
+                        <svg class="w-32 h-32 transform -rotate-90">
+                            <circle cx="64" cy="64" r="60" stroke="#e5e7eb" stroke-width="8" fill="none"></circle>
+                            <circle id="score-circle" cx="64" cy="64" r="60" stroke="#3b82f6" stroke-width="8" fill="none" stroke-dasharray="377" stroke-dashoffset="377" class="transition-all duration-1000"></circle>
+                        </svg>
+                        <div class="absolute top-0 left-0 w-full h-full flex flex-col items-center justify-center">
+                            <span id="final-score" class="text-4xl font-extrabold text-gray-800">0</span>
+                            <span class="text-gray-500 text-sm">/ 15 câu</span>
+                        </div>
+                    </div>
+                    <h2 id="feedback-title" class="text-2xl font-bold mt-4 text-gray-800">Tuyệt vời!</h2>
+                    <p id="feedback-msg" class="text-gray-600">Em đã hoàn thành xuất sắc bài tập.</p>
+                </div>
+
+                <!-- Score Summary for Print -->
+                <div class="print-only mb-6">
+                    <p class="text-xl"><strong>Điểm số:</strong> <span id="print-score"></span>/15</p>
+                    <p class="text-lg"><strong>Đánh giá:</strong> <span id="print-feedback"></span></p>
+                </div>
+
+                <!-- Detail Review -->
+                <div class="space-y-6">
+                    <h3 class="font-bold text-gray-700 text-lg border-b pb-2">Chi tiết bài làm</h3>
+                    <div id="review-list" class="space-y-4">
+                        <!-- Review items -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer Actions -->
+            <div class="bg-gray-100 p-4 flex justify-center space-x-4 no-print border-t">
+                <button onclick="location.reload()" class="px-6 py-2 bg-white border border-gray-300 rounded-lg text-gray-700 font-semibold hover:bg-gray-50 transition">
+                    <i class="fas fa-redo mr-2"></i> Làm lại
+                </button>
+                <button onclick="window.print()" class="px-6 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition shadow-md">
+                    <i class="fas fa-print mr-2"></i> In kết quả / Lưu PDF
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- DATA & LOGIC -->
+    <script>
+        const quizData = [
+            {
+                q: "Trong chuyển động ném xiên (bỏ qua lực cản không khí), quỹ đạo của vật có dạng hình gì?",
+                a: ["Đường thẳng", "Đường tròn", "Một nhánh Parabol", "Đường Hybebol"],
+                correct: 2,
+                explain: "Quỹ đạo là một phần của đường Parabol ($y = ax^2 + bx$)."
+            },
+            {
+                q: "Trong quá trình chuyển động ném xiên (bỏ qua sức cản không khí), vật chỉ chịu tác dụng của lực nào?",
+                a: ["Lực ném", "Trọng lực", "Lực đẩy Ác-si-mét", "Lực ma sát"],
+                correct: 1,
+                explain: "Vật chỉ chịu tác dụng của trọng lực $\\vec{P}$ hướng thẳng đứng xuống dưới."
+            },
+            {
+                q: "Gia tốc của vật trong chuyển động ném xiên có đặc điểm gì?",
+                a: ["Luôn thay đổi", "$a_x=0; a_y=g$", "$a_x=g; a_y=0$", "Tiếp tuyến với quỹ đạo"],
+                correct: 1,
+                explain: "Gia tốc trọng trường hướng thẳng đứng: $a_x = 0$ và $a_y = g$ (nếu chọn chiều dương hướng xuống)."
+            },
+            {
+                q: "Tại điểm cao nhất của quỹ đạo ném xiên, vận tốc của vật là:",
+                a: ["Bằng 0", "Bằng $v_0$", "Bằng thành phần ngang $v_x$", "Cực đại"],
+                correct: 2,
+                explain: "Tại đỉnh, $v_y = 0$ nên $v = v_x = v_0 \\cos\\alpha$."
+            },
+            {
+                q: "Đại lượng nào được bảo toàn trong chuyển động ném xiên (bỏ qua ma sát)?",
+                a: ["Động lượng", "Động năng", "Cơ năng", "Vận tốc"],
+                correct: 2,
+                explain: "Chỉ có trọng lực (lực thế) tác dụng nên Cơ năng được bảo toàn."
+            },
+            {
+                q: "Với cùng vận tốc đầu $v_0$, góc ném $\\alpha$ nào cho tầm xa cực đại?",
+                a: ["$30^\\circ$", "$45^\\circ$", "$60^\\circ$", "$90^\\circ$"],
+                correct: 1,
+                explain: "$L_{max}$ khi $\\sin 2\\alpha = 1 \\Rightarrow 2\\alpha = 90^\\circ \\Rightarrow \\alpha = 45^\\circ$."
+            },
+            {
+                q: "Công thức tính tầm cao cực đại $H$ là:",
+                a: ["$H = \\frac{v_0^2 \\sin 2\\alpha}{g}$", "$H = \\frac{v_0^2 \\sin^2 \\alpha}{2g}$", "$H = \\frac{v_0 \\sin \\alpha}{g}$", "$H = \\frac{v_0^2 \\cos^2 \\alpha}{2g}$"],
+                correct: 1,
+                explain: "Công thức đúng: $H = \\frac{v_0^2 \\sin^2 \\alpha}{2g}$."
+            },
+            {
+                q: "Nếu tăng vận tốc đầu gấp đôi ($2v_0$), tầm xa sẽ:",
+                a: ["Tăng gấp đôi", "Tăng gấp 4 lần", "Không đổi", "Giảm một nửa"],
+                correct: 1,
+                explain: "Tầm xa $L \\sim v_0^2$. Nếu $v_0$ tăng 2 lần thì $L$ tăng $2^2=4$ lần."
+            },
+            {
+                q: "Hai góc ném phụ nhau (tổng bằng $90^\\circ$) với cùng $v_0$ sẽ có:",
+                a: ["Tầm bay cao bằng nhau", "Thời gian bay bằng nhau", "Tầm xa bằng nhau", "Vận tốc chạm đất khác nhau"],
+                correct: 2,
+                explain: "Vì $\\sin(2\\alpha) = \\sin(2(90^\\circ-\\alpha))$, nên tầm xa bằng nhau."
+            },
+            {
+                q: "Chuyển động thành phần theo phương ngang ($Ox$) là:",
+                a: ["Thẳng nhanh dần đều", "Thẳng chậm dần đều", "Thẳng đều", "Rơi tự do"],
+                correct: 2,
+                explain: "Không có lực tác dụng theo phương ngang ($a_x=0$) $\\rightarrow$ Chuyển động thẳng đều."
+            },
+            {
+                q: "Thời gian bay của vật ném từ độ cao $h$ phụ thuộc vào:",
+                a: ["Chỉ $v_0$", "Chỉ $h$", "$v_0, \\alpha$ và $h$", "Khối lượng $m$"],
+                correct: 2,
+                explain: "Phụ thuộc vào chuyển động theo phương thẳng đứng (liên quan đến $v_{0y}$ và $h$)."
+            },
+            {
+                q: "Phương trình vận tốc theo phương thẳng đứng ($Oy$ hướng lên) là:",
+                a: ["$v_y = v_0 \\cos \\alpha$", "$v_y = v_0 \\sin \\alpha - gt$", "$v_y = v_0 \\sin \\alpha + gt$", "$v_y = gt$"],
+                correct: 1,
+                explain: "Chuyển động chậm dần đều lên trên: $v_y = v_{0y} - gt = v_0 \\sin \\alpha - gt$."
+            },
+            {
+                q: "Chọn phát biểu **SAI**:",
+                a: ["Thời gian lên và xuống bằng nhau (ngang mức ném)", "Vận tốc chạm đất có độ lớn bằng vận tốc ném", "Góc của vectơ vận tốc không đổi", "Tại đỉnh cao nhất, động năng cực tiểu"],
+                correct: 2,
+                explain: "Góc của vectơ vận tốc luôn thay đổi theo phương tiếp tuyến quỹ đạo."
+            },
+            {
+                q: "Ném từ độ cao $h$, tầm xa $L$ tính bằng (với $t$ là thời gian bay):",
+                a: ["$L = v_0 t$", "$L = (v_0 \\sin \\alpha) t$", "$L = (v_0 \\cos \\alpha) t$", "$L = 0.5gt^2$"],
+                correct: 2,
+                explain: "Tầm xa là quãng đường theo phương ngang: $x = v_x t = (v_0 \\cos \\alpha) t$."
+            },
+            {
+                q: "Vectơ vận tốc vuông góc với vận tốc đầu khi nào?",
+                a: ["Tại đỉnh quỹ đạo", "Khi chạm đất", "Chưa chắc xảy ra", "Có thể xảy ra tùy điều kiện"],
+                correct: 3,
+                explain: "Chỉ xảy ra nếu tích vô hướng $\\vec{v} \\cdot \\vec{v_0} = 0$, phụ thuộc vào góc ném và thời gian bay cụ thể."
+            }
+        ];
+
+        let currentIdx = 0;
+        let score = 0;
+        let studentName = "";
+        let answers = new Array(quizData.length).fill(null);
+
+        // UI Elements
+        const screens = {
+            start: document.getElementById('start-screen'),
+            quiz: document.getElementById('quiz-screen'),
+            result: document.getElementById('result-screen')
+        };
+        const els = {
+            inputName: document.getElementById('studentName'),
+            nameError: document.getElementById('nameError'),
+            qText: document.getElementById('question-text'),
+            options: document.getElementById('options-container'),
+            nextBtn: document.getElementById('next-btn'),
+            qNum: document.getElementById('q-number'),
+            progress: document.getElementById('progress-bar'),
+            finalScore: document.getElementById('final-score'),
+            miniName: document.getElementById('display-student-name-mini'),
+            reviewList: document.getElementById('review-list'),
+            scoreCircle: document.getElementById('score-circle')
+        };
+
+        function handleEnter(e) {
+            if (e.key === 'Enter') startQuiz();
+        }
+
+        function startQuiz() {
+            const name = els.inputName.value.trim();
+            if (!name) {
+                els.nameError.classList.remove('hidden');
+                els.inputName.focus();
+                return;
+            }
+            studentName = name;
+            els.miniName.textContent = name;
+            
+            // Transition
+            screens.start.classList.add('hidden');
+            screens.quiz.classList.remove('hidden');
+            screens.quiz.classList.add('flex');
+            
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const q = quizData[currentIdx];
+            els.qText.innerHTML = q.q;
+            els.qNum.textContent = currentIdx + 1;
+            els.progress.style.width = `${((currentIdx) / quizData.length) * 100}%`;
+            
+            els.options.innerHTML = '';
+            els.nextBtn.disabled = true;
+            els.nextBtn.classList.add('cursor-not-allowed', 'bg-gray-300');
+            els.nextBtn.classList.remove('bg-blue-600', 'hover:bg-blue-700', 'text-white');
+            els.nextBtn.innerHTML = currentIdx === quizData.length - 1 ? 'Nộp bài <i class="fas fa-flag-checkered ml-2"></i>' : 'Câu tiếp theo <i class="fas fa-chevron-right ml-2"></i>';
+
+            q.a.forEach((opt, idx) => {
+                const btn = document.createElement('div');
+                btn.className = `option-card w-full p-4 border-2 border-gray-200 rounded-xl cursor-pointer flex items-center bg-white group hover:border-blue-400`;
+                btn.onclick = () => selectAnswer(idx);
+                btn.id = `opt-${idx}`;
+                btn.innerHTML = `
+                    <div class="w-8 h-8 rounded-full border-2 border-gray-300 flex items-center justify-center mr-4 group-hover:border-blue-500 font-bold text-gray-400 group-hover:text-blue-500 transition-colors">
+                        ${String.fromCharCode(65 + idx)}
+                    </div>
+                    <div class="text-gray-700 font-medium text-lg w-full">${opt}</div>
+                `;
+                els.options.appendChild(btn);
+            });
+            
+            MathJax.typesetPromise();
+        }
+
+        function selectAnswer(idx) {
+            // Reset styles
+            for(let i=0; i<4; i++) {
+                const el = document.getElementById(`opt-${i}`);
+                el.classList.remove('selected-option');
+                el.querySelector('div:first-child').classList.remove('bg-blue-500', 'text-white', 'border-blue-500');
+            }
+            
+            // Set active
+            const active = document.getElementById(`opt-${idx}`);
+            active.classList.add('selected-option');
+            active.querySelector('div:first-child').classList.add('bg-blue-500', 'text-white', 'border-blue-500');
+            
+            answers[currentIdx] = idx;
+            
+            // Enable button
+            els.nextBtn.disabled = false;
+            els.nextBtn.classList.remove('cursor-not-allowed', 'bg-gray-300', 'text-gray-500');
+            els.nextBtn.classList.add('bg-blue-600', 'hover:bg-blue-700', 'text-white');
+        }
+
+        function nextQuestion() {
+            if (currentIdx < quizData.length - 1) {
+                currentIdx++;
+                renderQuestion();
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            screens.quiz.classList.add('hidden');
+            screens.quiz.classList.remove('flex');
+            screens.result.classList.remove('hidden');
+            screens.result.classList.add('flex');
+
+            // Calculate score
+            score = 0;
+            answers.forEach((ans, i) => {
+                if (ans === quizData[i].correct) score++;
+            });
+
+            // Animate Score
+            els.finalScore.textContent = score;
+            const percentage = score / quizData.length;
+            const offset = 377 - (377 * percentage);
+            setTimeout(() => {
+                els.scoreCircle.style.strokeDashoffset = offset;
+                els.scoreCircle.style.stroke = percentage >= 0.8 ? '#22c55e' : (percentage >= 0.5 ? '#eab308' : '#ef4444');
+            }, 100);
+
+            // Feedback
+            const title = document.getElementById('feedback-title');
+            const msg = document.getElementById('feedback-msg');
+            const printFeed = document.getElementById('print-feedback');
+            
+            let feedbackText = "";
+            if (percentage >= 0.85) {
+                title.textContent = "Xuất sắc!";
+                title.className = "text-2xl font-bold mt-4 text-green-600";
+                msg.textContent = "Kiến thức của em rất vững vàng.";
+                feedbackText = "Xuất sắc";
+            } else if (percentage >= 0.7) {
+                title.textContent = "Làm tốt lắm!";
+                title.className = "text-2xl font-bold mt-4 text-blue-600";
+                msg.textContent = "Em nắm khá tốt kiến thức cơ bản.";
+                feedbackText = "Khá tốt";
+            } else if (percentage >= 0.5) {
+                title.textContent = "Đạt yêu cầu";
+                title.className = "text-2xl font-bold mt-4 text-yellow-600";
+                msg.textContent = "Cần ôn lại một số công thức nhé.";
+                feedbackText = "Đạt trung bình";
+            } else {
+                title.textContent = "Cần cố gắng hơn";
+                title.className = "text-2xl font-bold mt-4 text-red-600";
+                msg.textContent = "Hãy xem lại lý thuyết trong SGK.";
+                feedbackText = "Cần cố gắng";
+            }
+
+            // Print Info
+            document.getElementById('print-name').textContent = studentName;
+            document.getElementById('print-date').textContent = new Date().toLocaleDateString('vi-VN');
+            document.getElementById('print-score').textContent = score;
+            printFeed.textContent = feedbackText;
+
+            // Generate Review
+            els.reviewList.innerHTML = '';
+            quizData.forEach((q, i) => {
+                const userAns = answers[i];
+                const isCorrect = userAns === q.correct;
+                const div = document.createElement('div');
+                div.className = `p-4 rounded-lg border-l-4 ${isCorrect ? 'bg-green-50 border-green-500' : 'bg-red-50 border-red-500'} text-left text-sm print:break-inside-avoid`;
+                div.innerHTML = `
+                    <div class="font-bold text-gray-800 mb-1">Câu ${i+1}: ${q.q}</div>
+                    <div class="flex justify-between items-start">
+                        <div class="space-y-1 w-full">
+                            <p class="${isCorrect ? 'text-green-700' : 'text-red-600'}">
+                                <span class="font-semibold">Chọn:</span> ${userAns !== null ? q.a[userAns] : 'Bỏ qua'} 
+                                ${isCorrect ? '<i class="fas fa-check"></i>' : '<i class="fas fa-times"></i>'}
+                            </p>
+                            ${!isCorrect ? `<p class="text-green-700"><span class="font-semibold">Đáp án đúng:</span> ${q.a[q.correct]}</p>` : ''}
+                            <p class="text-gray-500 italic mt-2 text-xs border-t pt-1 border-gray-200">
+                                <i class="fas fa-lightbulb text-yellow-500 mr-1"></i> ${q.explain}
+                            </p>
+                        </div>
+                    </div>
+                `;
+                els.reviewList.appendChild(div);
+            });
+            MathJax.typesetPromise();
+        }
+    </script>
+</body>
+</html>
+```
+```eof
